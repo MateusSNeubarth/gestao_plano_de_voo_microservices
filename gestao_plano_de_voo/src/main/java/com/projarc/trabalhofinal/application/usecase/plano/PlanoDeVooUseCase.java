@@ -1,5 +1,6 @@
 package com.projarc.trabalhofinal.application.usecase.plano;
 
+import com.projarc.trabalhofinal.application.model.UsuarioAtual;
 import com.projarc.trabalhofinal.application.port.in.plano.PlanoDeVooInPort;
 import com.projarc.trabalhofinal.application.port.out.malha.RedeAereaPort;
 import com.projarc.trabalhofinal.application.port.out.plano.PlanoDeVooPort;
@@ -24,7 +25,10 @@ public class PlanoDeVooUseCase implements PlanoDeVooInPort {
     private final RedeAereaPort redeAereaPort;
 
     @Override
-    public PlanoDeVoo criarPlano(PlanoDeVoo plano) {
+    public PlanoDeVoo criarPlano(PlanoDeVoo plano, UsuarioAtual usuarioAtual) {
+        if (usuarioAtual == null) {
+            throw new IllegalArgumentException("O usuário autenticado é obrigatório.");
+        }
         if (plano == null) {
             throw new IllegalArgumentException(
                     "O plano de voo não pode ser nulo."
@@ -104,11 +108,12 @@ public class PlanoDeVooUseCase implements PlanoDeVooInPort {
             throw new IllegalArgumentException("Aeroporto de destino não encontrado");
         }
 
+        plano.setCriador(usuarioAtual.nome());
         return planoDeVooPort.criarPlano(plano);
     }
 
     @Override
-    public PlanoDeVoo consultarPlano(Integer id) {
+    public PlanoDeVoo consultarPlano(Integer id, UsuarioAtual usuarioAtual) {
         if (id == null || id <= 0) {
             throw new IllegalArgumentException(
                     "O ID do plano de voo deve ser maior que zero."
@@ -118,23 +123,27 @@ public class PlanoDeVooUseCase implements PlanoDeVooInPort {
         if (plano == null) {
             throw new PlanoNaoEncontradoException(id);
         }
+        exigirAcesso(plano, usuarioAtual);
         return plano;
     }
 
     @Override
-    public List<PlanoDeVoo> listarPlanosPorStatus(Status status) {
+    public List<PlanoDeVoo> listarPlanosPorStatus(Status status, UsuarioAtual usuarioAtual) {
+        exigirUsuario(usuarioAtual);
         if (status == null) {
             throw new IllegalArgumentException(
                     "O Status não pode ser nulo."
             );
         }
-        return planoDeVooPort.listarPlanosPorStatus(status);
+        return usuarioAtual.isAdmin()
+                ? planoDeVooPort.listarPlanosPorStatus(status)
+                : planoDeVooPort.listarPlanosPorStatusEPorCriador(status, usuarioAtual.nome());
     }
 
     @Override
     @Transactional
-    public PlanoDeVoo substituirPercurso(Integer id, List<Trecho> trechos) {
-        var plano = getPlanoEmEdicao(id);
+    public PlanoDeVoo substituirPercurso(Integer id, List<Trecho> trechos, UsuarioAtual usuarioAtual) {
+        var plano = getPlanoEmEdicao(id, usuarioAtual);
         if (trechos == null) {
             throw new IllegalArgumentException("A lista de trechos não pode ser nula.");
         }
@@ -143,8 +152,8 @@ public class PlanoDeVooUseCase implements PlanoDeVooInPort {
 
     @Override
     @Transactional
-    public PlanoDeVoo alterarTrecho(Integer id, int ordem, Trecho trecho) {
-        var plano = getPlanoEmEdicao(id);
+    public PlanoDeVoo alterarTrecho(Integer id, int ordem, Trecho trecho, UsuarioAtual usuarioAtual) {
+        var plano = getPlanoEmEdicao(id, usuarioAtual);
         var trechos = new ArrayList<>(plano.getPercurso().getTrechos());
         if (ordem < 1 || ordem > trechos.size()) {
             throw new IllegalArgumentException("O plano não possui o trecho " + ordem + ".");
@@ -186,14 +195,28 @@ public class PlanoDeVooUseCase implements PlanoDeVooInPort {
         return trecho;
     }
 
-    private PlanoDeVoo getPlanoEmEdicao(Integer id) {
+    private PlanoDeVoo getPlanoEmEdicao(Integer id, UsuarioAtual usuarioAtual) {
         var plano = planoDeVooPort.getPlanoDeVoo(id);
         if (plano == null) {
             throw new PlanoNaoEncontradoException(id);
         }
+        exigirAcesso(plano, usuarioAtual);
         if (plano.getStatus() != Status.EDICAO) {
             throw new TransicaoInvalidaException("Somente planos em edição podem ter o percurso alterado");
         }
         return plano;
+    }
+
+    private void exigirAcesso(PlanoDeVoo plano, UsuarioAtual usuarioAtual) {
+        exigirUsuario(usuarioAtual);
+        if (!usuarioAtual.isAdmin() && !plano.pertenceA(usuarioAtual.nome())) {
+            throw new PlanoNaoEncontradoException(plano.getId());
+        }
+    }
+
+    private void exigirUsuario(UsuarioAtual usuarioAtual) {
+        if (usuarioAtual == null) {
+            throw new IllegalArgumentException("O usuário autenticado é obrigatório.");
+        }
     }
 }

@@ -8,4 +8,5 @@ import java.util.List;
 
 public interface PlanoDeVooJpaRepository extends JpaRepository<PlanoDeVooEntity, Integer> {
     List<PlanoDeVooEntity> findByStatus(Status status);
+    List<PlanoDeVooEntity> findByStatusAndCriador(Status status, String criador);
 }

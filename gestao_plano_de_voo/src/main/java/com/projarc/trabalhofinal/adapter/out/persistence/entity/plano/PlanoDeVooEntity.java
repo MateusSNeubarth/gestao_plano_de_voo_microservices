@@ -38,6 +38,9 @@ public class PlanoDeVooEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
+    @Column(nullable = false, length = 100, name = "criador")
+    private String criador;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Status status;

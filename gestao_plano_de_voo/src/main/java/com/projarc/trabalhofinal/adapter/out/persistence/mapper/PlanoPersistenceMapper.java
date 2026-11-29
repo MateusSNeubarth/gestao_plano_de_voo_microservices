@@ -17,6 +17,7 @@ public final class PlanoPersistenceMapper {
     public static PlanoDeVooEntity fromDomain(PlanoDeVoo planoDeVoo) {
         return PlanoDeVooEntity.builder()
                 .id(planoDeVoo.getId())
+                .criador(planoDeVoo.getCriador())
                 .status(planoDeVoo.getStatus())
                 .dataHoraPartida(planoDeVoo.getDataHoraPartida())
                 .aeronave(AeronavePersistenceMapper.toEntity(planoDeVoo.getAeronave()))
@@ -30,6 +31,7 @@ public final class PlanoPersistenceMapper {
     public static PlanoDeVoo toDomain(PlanoDeVooEntity planoDeVooEntity) {
         return PlanoDeVoo.builder()
                 .id(planoDeVooEntity.getId())
+                .criador(planoDeVooEntity.getCriador())
                 .status(planoDeVooEntity.getStatus())
                 .dataHoraPartida(planoDeVooEntity.getDataHoraPartida())
                 .aeronave(AeronavePersistenceMapper.toDomain(planoDeVooEntity.getAeronave()))
