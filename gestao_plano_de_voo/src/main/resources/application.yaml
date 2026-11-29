@@ -16,6 +16,23 @@ spring:
   sql:
     init:
       mode: never
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    connection-timeout: 2s
+    # o relay só marca PUBLICADO com ack e sem return (ADR 005)
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+
+# relay da outbox (ADR 005)
+outbox:
+  relay:
+    intervalo: 5s
+    timeout-confirmacao: 5s
 
 eureka:
   client:
@@ -36,4 +53,8 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,metrics
+  health:
+    rabbit:
+      # broker fora não deixa a gestão fora: a aprovação vai para a outbox
+      enabled: false

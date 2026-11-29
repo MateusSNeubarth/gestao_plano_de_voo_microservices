@@ -84,6 +84,12 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/gestao_planos
       DB_USERNAME: gestao_planos
       DB_PASSWORD: gestao_planos
+      # sem depends_on no rabbitmq: a gestão aprova com o broker fora e o relay publica quando ele volta (ADR 005)
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USERNAME: guest
+      RABBITMQ_PASSWORD: guest
+      # uma linha JSON por evento, com eventoId/planoId/tentativa como campos (ADR 005)
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: logstash
       # uma linha por requisição: mostra a alternância entre réplicas (docker compose up --scale gestao=2)
       LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_WEB_SERVLET_DISPATCHERSERVLET: DEBUG
     depends_on:
