@@ -1,5 +1,7 @@
 package com.projarc.trabalhofinal.application.usecase.plano;
 
+import com.projarc.trabalhofinal.application.port.out.plano.PublicacaoDeAprovacaoPort;
+import com.projarc.trabalhofinal.application.usecase.plano.evento.MontadorDeAprovacao;
 import com.projarc.trabalhofinal.application.port.in.plano.CicloDeVidaInPort;
 import com.projarc.trabalhofinal.application.port.out.plano.PlanoDeVooPort;
 import com.projarc.trabalhofinal.domain.exception.ConflitoDeReservaException;
@@ -26,6 +28,8 @@ public class CicloDeVidaUseCase implements CicloDeVidaInPort {
     private final PlanoDeVooPort planoDeVooPort;
     private final ValidadorDePlano validadorDePlano;
     private final ServicoDeReservas servicoDeReservas;
+    private final MontadorDeAprovacao montadorDeAprovacao;
+    private final PublicacaoDeAprovacaoPort publicacaoDeAprovacaoPort;
     private final Clock clock;
 
     @Override
@@ -50,6 +54,7 @@ public class CicloDeVidaUseCase implements CicloDeVidaInPort {
         }
         plano.aprovar();
         planoDeVooPort.updateStatus(plano.getId(), plano.getStatus());
+        publicacaoDeAprovacaoPort.registrar(montadorDeAprovacao.montar(plano));
         return plano;
     }
 
