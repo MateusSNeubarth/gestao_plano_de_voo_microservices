@@ -41,7 +41,7 @@ public class MontadorDeAprovacao {
                 TIPO_EVENTO,
                 plano.getId(),
                 Instant.now(clock),
-                null, // criador: preenchido quando a #6 entrar
+                plano.getCriador(),
                 new PilotoV1(plano.getPiloto().getId(), plano.getPiloto().getNome()),
                 aeronave(plano.getAeronave()),
                 plano.getOrigem().getCodigo(),

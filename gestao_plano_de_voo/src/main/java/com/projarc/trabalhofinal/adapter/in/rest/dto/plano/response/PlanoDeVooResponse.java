@@ -8,6 +8,7 @@ import java.util.List;
 @Builder
 public record PlanoDeVooResponse(
         Integer id,
+        String criador,
         String status,
         LocalDateTime dataHoraPartida,
         Integer pilotoId,

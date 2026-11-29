@@ -22,6 +22,12 @@ public class PlanoDeVoo {
 
     private Integer id;
 
+    private String criador;
+
+    public boolean pertenceA(String usuario) {
+        return criador != null && criador.equals(usuario);
+    }
+
     @Builder.Default
     private Status status = Status.EDICAO;
 

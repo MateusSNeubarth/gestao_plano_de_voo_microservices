@@ -54,6 +54,7 @@ public final class PlanoRestMapper {
         var trechos = plano.getPercurso().getTrechos();
         return PlanoDeVooResponse.builder()
                 .id(plano.getId())
+                .criador(plano.getCriador())
                 .status(plano.getStatus().name())
                 .dataHoraPartida(plano.getDataHoraPartida())
                 .pilotoId(plano.getPiloto().getId())

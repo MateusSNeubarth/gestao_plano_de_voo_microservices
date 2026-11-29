@@ -59,6 +59,14 @@ public class PlanoDeVooJpaAdapter implements PlanoDeVooPort {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public List<PlanoDeVoo> listarPlanosPorStatusEPorCriador(Status status, String criador) {
+        return planoDeVooJpaRepository.findByStatusAndCriador(status, criador).stream()
+                .map(this::toDomain)
+                .toList();
+    }
+
+    @Override
     @Transactional
     public PlanoDeVoo getPlanoDeVoo(Integer id) {
         return planoDeVooJpaRepository.findById(id).map(this::toDomain).orElse(null);
