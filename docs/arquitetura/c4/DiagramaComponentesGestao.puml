@@ -1,0 +1,50 @@
+@startuml DiagramaComponentesGestao
+!pragma layout smetana
+!include <C4/C4_Component>
+
+title Diagrama de Componentes - Gestão de Planos de Voo
+
+Container(gateway, "Gateway", "Spring Cloud Gateway", "Autentica e encaminha a identidade nos cabeçalhos X-Usuario e X-Papel")
+Container(malha, "Cadastro da Malha Aérea", "Spring Boot", "Aeroportos e aerovias")
+ContainerDb(db, "gestao_planos", "PostgreSQL", "Planos, reservas, pilotos e aeronaves")
+
+Container_Boundary(gestao, "Gestão de Planos de Voo (Spring Boot) - arquitetura hexagonal") {
+  Component(ctrlPlanos, "API de planos", "REST Controllers", "Plano, percurso, trechos, ciclo de vida e disponibilidade")
+  Component(ctrlCadastros, "API de cadastros", "REST Controllers", "Pilotos e aeronaves")
+
+  Component(ucPlanos, "Casos de uso de planos", "Application services, @Transactional", "Validar, aprovar, abandonar e cancelar; monta o evento AprovacaoEfetivada")
+  Component(ucReservas, "Casos de uso de reservas", "Application services", "Reserva e libera altitudes e vagas; consulta disponibilidade")
+  Component(ucCadastros, "Casos de uso de cadastro", "Application services", "Pilotos e aeronaves")
+
+  Component(dominio, "Modelo de domínio", "Java puro", "PlanoDeVoo e transições, verificações do plano, reservas, aeronaves e regras de operação")
+
+  Component(redeAerea, "Adaptador da rede aérea", "RestClient + Eureka", "Implementa RedeAereaPort: busca aeroportos e aerovias no cadastro")
+  Component(publicacao, "Adaptador de publicação", "Log (provisório)", "Implementa PublicacaoDeAprovacaoPort; outbox e relay pendentes (E4-01)")
+  Component(persistencia, "Adaptadores de persistência", "Spring Data JPA", "Implementam as portas de planos, reservas, pilotos e aeronaves")
+}
+
+Rel(gateway, ctrlPlanos, "Encaminha", "HTTP/JSON")
+Rel(gateway, ctrlCadastros, "Encaminha", "HTTP/JSON")
+
+Rel(ctrlPlanos, ucPlanos, "Chama", "porta de entrada")
+Rel(ctrlPlanos, ucReservas, "Consulta disponibilidade", "porta de entrada")
+Rel(ctrlCadastros, ucCadastros, "Chama", "porta de entrada")
+Rel(ctrlPlanos, ucCadastros, "Consulta aeronave", "porta de entrada")
+
+Rel(ucPlanos, dominio, "Valida e aplica transições")
+Rel(ucPlanos, ucReservas, "Reserva / libera")
+Rel(ucCadastros, dominio, "Usa")
+
+Rel(ucPlanos, redeAerea, "Busca aeroportos e aerovias", "porta de saída")
+Rel(ucPlanos, publicacao, "Publica aprovação", "porta de saída")
+Rel(ucPlanos, persistencia, "Lê e grava", "porta de saída")
+Rel(ucReservas, redeAerea, "Busca aerovias", "porta de saída")
+Rel(ucReservas, persistencia, "Lê e grava", "porta de saída")
+Rel(ucCadastros, persistencia, "Lê e grava", "porta de saída")
+
+Rel(redeAerea, malha, "Consulta", "HTTP/JSON")
+Rel(persistencia, redeAerea, "Remonta aeroportos e aerovias do plano", "porta de saída")
+Rel(persistencia, db, "Lê e grava", "JDBC/JPA")
+
+SHOW_LEGEND()
+@enduml
