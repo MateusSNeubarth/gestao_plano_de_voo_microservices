@@ -1,0 +1,248 @@
+@startuml dominio_gestao
+!pragma layout smetana
+skinparam classAttributeIconSize 0
+hide empty members
+
+title Modelo de Domínio - Gestão de Planos de Voo
+
+' ===== Rede aérea (obtida do cadastro) =====
+
+class Aeroporto <<obtido do cadastro>> {
+    - codigo : String
+    - nome : String
+    - qtdVagas : Integer
+}
+
+class Aerovia <<obtido do cadastro>> {
+    - id : String
+    - distanciaKm : Integer
+    - codOrigem : String
+    - codDestino : String
+}
+
+note top of Aerovia
+  Não são cadastrados nem persistidos na gestão.
+  O banco guarda só os códigos (codigo_origem,
+  codigo_destino, aerovia_id, codigo_aeroporto);
+  os objetos são obtidos do microsserviço de cadastro
+  pela RedeAereaPort (HTTP).
+end note
+
+' ===== Aeronaves e regras de operação =====
+
+abstract Aeronave {
+    - prefixo : String
+    - velocidadeDeCruzeiro : Integer
+    - autonomia : Integer
+    + distanciaMaximaSemReabastecimento() : Double
+}
+
+class AeronaveParticular {
+    - empresaResponsavelPelaManutencao : String
+}
+
+class AeronaveComercialDePassageiro {
+    - companhiaAerea : String
+    - capacidadeMaxPassageiro : Integer
+}
+
+class AeronaveComercialDeCarga {
+    - companhiaAerea : String
+    - capacidadeMaxCargaTn : Double
+}
+
+Aeronave <|-- AeronaveParticular
+Aeronave <|-- AeronaveComercialDePassageiro
+Aeronave <|-- AeronaveComercialDeCarga
+
+interface RegraDeOperacao {
+    + permite(altitude : int, entrada : LocalDateTime, saida : LocalDateTime) : boolean
+}
+
+class FaixaDeAltitude {
+    - minimo : Integer
+    - maximo : Integer
+}
+
+class JanelaHoraria {
+    - inicio : LocalTime
+    - fim : LocalTime
+}
+
+RegraDeOperacao <|.. FaixaDeAltitude
+RegraDeOperacao <|.. JanelaHoraria
+
+interface CatalogoDeRegras {
+    + regrasPara(aeronave : Aeronave) : List<RegraDeOperacao>
+}
+class CatalogoDeRegrasPadrao
+CatalogoDeRegras <|.. CatalogoDeRegrasPadrao
+CatalogoDeRegrasPadrao --> RegraDeOperacao : configura por categoria
+
+note bottom of CatalogoDeRegrasPadrao
+  Particular: FaixaDeAltitude 25.000 a 27.000.
+  Passageiros: FaixaDeAltitude 28.000 a 35.000.
+  Carga: JanelaHoraria 00:00 a 06:00.
+  Nova regra = nova implementação.
+end note
+
+' ===== Plano de voo =====
+
+class Piloto {
+    - id : Integer
+    - nome : String
+}
+
+enum Status {
+    EDICAO
+    APROVADO
+    CANCELADO
+    ABANDONADO
+}
+
+class PlanoDeVoo {
+    - id : Integer
+    - criador : String
+    - status : Status
+    - dataHoraPartida : LocalDateTime
+    + pertenceA(usuario : String) : boolean
+    + aprovar()
+    + cancelar(agora : LocalDateTime)
+    + abandonar()
+    + substituirPercurso(novo : Percurso)
+    + reservasNecessarias() : List<Reserva>
+}
+
+note right of PlanoDeVoo
+  Somente planos em EDICAO podem ser modificados.
+  Cancelar exige APROVADO e partida futura.
+  criador: dono do plano (controle de acesso).
+end note
+
+PlanoDeVoo "*" --> "1" Aeronave : utiliza
+PlanoDeVoo "*" --> "1" Piloto : utiliza
+PlanoDeVoo "*" --> "1" Aeroporto : origem
+PlanoDeVoo "*" --> "1" Aeroporto : destino
+PlanoDeVoo ..> Status
+
+class Percurso {
+    + validarContinuidade(origem : Aeroporto, destino : Aeroporto)
+    + substituirTrechos(trechos : List<Trecho>)
+}
+
+PlanoDeVoo "1" *-- "1" Percurso
+Percurso "1" *-- "0..*" Trecho : {ordenado}
+
+enum AcaoNaChegada {
+    POUSO
+    SOBREVOO
+}
+
+class Trecho {
+    - altitude : Integer
+    - horarioEntradaNaAerovia : LocalDateTime
+    - acaoNaChegada : AcaoNaChegada
+    - numeroVagaPretendida : Integer [0..1]
+    - tempoPermanenciaMinutos : Integer [0..1]
+    + chegada(velocidadeKmH : int) : LocalDateTime
+    + fimDaPermanencia(velocidadeKmH : int) : Optional<LocalDateTime>
+}
+
+note bottom of Trecho
+  POUSO: vaga e permanência obrigatórias.
+  SOBREVOO: vaga e permanência não se aplicam.
+  No último trecho, POUSO é obrigatório.
+end note
+
+Trecho "*" --> "1" Aerovia : utiliza
+Trecho ..> AcaoNaChegada
+
+' ===== Reservas =====
+
+abstract Reserva {
+    - id : Integer
+    - slot : LocalDateTime
+}
+
+note right of Reserva
+  Uma reserva por slot de uma hora,
+  iniciado na hora cheia.
+  Criadas somente na aprovação.
+end note
+
+class ReservaAerovia {
+    - altitude : Integer
+}
+
+class ReservaEstacionamento {
+    - numeroVaga : Integer
+}
+
+note bottom of ReservaAerovia
+  Única por (aerovia, altitude, slot).
+end note
+
+note bottom of ReservaEstacionamento
+  Única por (aeroporto, numeroVaga, slot).
+  A ocupação da vaga é da gestão;
+  a existência da vaga (qtdVagas), do cadastro.
+end note
+
+Reserva <|-- ReservaAerovia
+Reserva <|-- ReservaEstacionamento
+PlanoDeVoo "1" *-- "0..*" Reserva
+ReservaAerovia "*" --> "1" Aerovia
+ReservaEstacionamento "*" --> "1" Aeroporto
+
+' ===== Serviços do domínio =====
+
+interface VerificacaoDoPlano {
+    + verificar(plano : PlanoDeVoo) : List<Problema>
+}
+class VerificacaoDePercurso
+class VerificacaoDeHorario
+class VerificacaoDePouso
+class VerificacaoDeOperacao
+class VerificacaoDeAutonomia
+
+VerificacaoDoPlano <|.. VerificacaoDePercurso
+VerificacaoDoPlano <|.. VerificacaoDeHorario
+VerificacaoDoPlano <|.. VerificacaoDePouso
+VerificacaoDoPlano <|.. VerificacaoDeOperacao
+VerificacaoDoPlano <|.. VerificacaoDeAutonomia
+VerificacaoDoPlano ..> Problema : produz
+VerificacaoDeOperacao --> CatalogoDeRegras : usa
+VerificacaoDeAutonomia ..> Aeronave : limite de 85% da autonomia
+
+class Problema <<record>> {
+    + codigo : String
+    + mensagem : String
+}
+
+interface ServicoDeReservas {
+    + reservar(plano : PlanoDeVoo)
+    + liberar(plano : PlanoDeVoo)
+}
+ServicoDeReservas ..> Reserva : cria / remove
+
+' ===== Exceções de domínio =====
+
+class TransicaoInvalidaException <<exception>>
+class PlanoInvalidoException <<exception>> {
+    - problemas : List<Problema>
+}
+class ConflitoDeReservaException <<exception>>
+class PlanoNaoEncontradoException <<exception>>
+class RedeAereaIndisponivelException <<exception>>
+
+PlanoDeVoo ..> TransicaoInvalidaException : lança
+PlanoInvalidoException --> "1..*" Problema : contém
+ServicoDeReservas ..> ConflitoDeReservaException : lança
+
+note bottom of RedeAereaIndisponivelException
+  Nova na Parte 2: o cadastro não respondeu.
+  Diferente de recurso não encontrado;
+  impede aprovar sem os dados da rede.
+end note
+
+@enduml

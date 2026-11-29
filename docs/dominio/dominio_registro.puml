@@ -1,0 +1,33 @@
+@startuml dominio_registro
+!pragma layout smetana
+skinparam classAttributeIconSize 0
+hide empty members
+
+title Modelo de Domínio - Registro de Aprovações
+
+class RegistroAprovacao {
+    - id : Long
+    - eventoId : UUID {único}
+    - planoId : Integer {único}
+    - versaoContrato : String
+    - aprovadoEm : Instant
+    - origem : String
+    - destino : String
+    - partidaPrevista : LocalDateTime
+    - criador : String
+    - payload : String
+    - recebidoEm : Instant
+}
+
+note right of RegistroAprovacao
+  Cópia histórica de uma aprovação efetivada,
+  recebida pela mensagem v1 (RabbitMQ).
+  payload guarda a mensagem completa: piloto,
+  aeronave, trechos e reservas do momento da aprovação.
+  Campos resumidos permitem listar sem ler o payload.
+  eventoId e planoId únicos tornam o consumo idempotente.
+  Não consulta a gestão nem o cadastro;
+  um cancelamento posterior não altera o registro.
+end note
+
+@enduml

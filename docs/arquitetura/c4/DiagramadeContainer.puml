@@ -3,18 +3,46 @@
 !include <C4/C4_Container>
 title Diagrama de Contêineres - Sistema de Gestão de Planos de Voo
 
-Person(usuario, "Usuário", "Elabora e gerencia os próprios planos de voo e consulta a displnibilidade de altitudes e vagas")
-Person(admin, "Administrador", "Mantém os cadastros da malha aérea, piloto e aeronaves")
+Person(usuario, "Usuário", "Elabora e gerencia os próprios planos de voo e consulta a disponibilidade de altitudes e vagas")
+Person(admin, "Administrador", "Mantém os cadastros da malha aérea, pilotos e aeronaves")
 
 System_Ext(cliente, "Cliente HTTP", "Postman")
 
 System_Boundary(sistema, "Sistema de Gestão de Planos de Voo") {
-  Container(api, "API Backend", "Java, Spring Boot", "Expõe a API REST, aplica as regras de validação e aprovação e controla as reservas")
-  ContainerDb(db, "Banco de Dados", "PostgreSQL", "Armazena malha aérea, pilotos, aeronaves, planos de voo e reservas")
+  Container(gateway, "Gateway", "Java, Spring Cloud Gateway", "Ponto único de entrada: autentica e encaminha as requisições para os microsserviços")
+  Container(nameserver, "Name Server", "Java, Spring Cloud Eureka", "Catálogo de instâncias para registro e descoberta; não transporta requisições de negócio nem mensagens")
+
+  Container(gestao, "Gestão de Planos de Voo", "Java, Spring Boot", "Valida e aprova planos, controla as reservas e mantém pilotos e aeronaves")
+  Container(malha, "Cadastro da Malha Aérea", "Java, Spring Boot", "Mantém aeroportos, suas vagas e aerovias")
+  Container(registro, "Registro de Aprovações", "Java, Spring Boot", "Guarda o histórico dos planos aprovados e permite consultá-lo")
+
+  ContainerQueue(rabbit, "Broker de Mensagens", "RabbitMQ", "Fila durável de aprovações")
+
+  ContainerDb(dbGestao, "Banco da Gestão", "PostgreSQL (base gestao_planos)", "Planos, reservas, pilotos e aeronaves")
+  ContainerDb(dbMalha, "Banco do Cadastro", "PostgreSQL (base malha_aerea)", "Aeroportos, vagas e aerovias")
+  ContainerDb(dbRegistro, "Banco do Registro", "PostgreSQL (base registro_aprovacoes)", "Cópia histórica das aprovações")
 }
+
 Rel(usuario, cliente, "Usa")
 Rel(admin, cliente, "Usa")
-Rel(cliente, api, "Faz requisições", "HTTP/JSON")
-Rel(api, db, "Lê e grava dados", "JDBC/JPA")
+Rel(cliente, gateway, "Faz requisições", "HTTP/JSON")
 
+Rel(gateway, gestao, "Encaminha requisições de planos, pilotos e aeronaves", "HTTP/JSON")
+Rel(gateway, malha, "Encaminha requisições da malha aérea", "HTTP/JSON")
+Rel(gateway, registro, "Encaminha consultas de aprovações", "HTTP/JSON")
+
+Rel(gestao, malha, "Consulta aeroportos e aerovias", "HTTP/JSON")
+Rel(gestao, rabbit, "Publica aprovação efetivada (pendente)", "AMQP")
+Rel(rabbit, registro, "Entrega aprovação", "AMQP")
+
+Rel(gateway, nameserver, "Descobre instâncias", "HTTP")
+Rel(gestao, nameserver, "Registra-se e descobre o cadastro", "HTTP")
+Rel(malha, nameserver, "Registra-se", "HTTP")
+Rel(registro, nameserver, "Registra-se", "HTTP")
+
+Rel(gestao, dbGestao, "Lê e grava", "JDBC/JPA")
+Rel(malha, dbMalha, "Lê e grava", "JDBC/JPA")
+Rel(registro, dbRegistro, "Lê e grava", "JDBC/JPA")
+
+SHOW_LEGEND()
 @enduml

@@ -1,0 +1,26 @@
+@startuml DiagramaComponentesRegistro
+!pragma layout smetana
+!include <C4/C4_Component>
+
+title Diagrama de Componentes - Registro de Aprovações
+
+Container(gateway, "Gateway", "Spring Cloud Gateway", "Encaminha /aprovacoes/**")
+ContainerQueue(rabbit, "Broker de Mensagens", "RabbitMQ", "Fila registro.planos-aprovados, com DLQ")
+ContainerDb(db, "registro_aprovacoes", "PostgreSQL", "Aprovações registradas, com UNIQUE em eventoId e planoId")
+
+Container_Boundary(registro, "Registro de Aprovações (Spring Boot)") {
+  Component(topologia, "Topologia AMQP", "Spring AMQP config", "Declara exchange, fila, DLX e DLQ")
+  Component(listener, "Listener de aprovações", "@RabbitListener", "Lê a mensagem v1 e grava; idempotente: duplicata barrada pela UNIQUE é ignorada; confirma só após o commit")
+  Component(api, "API de consulta", "REST Controller", "Lista os registros e busca por plano")
+  Component(repositorio, "Repositório de registros", "Spring Data JPA", "Grava e consulta RegistroAprovacao")
+}
+
+Rel(rabbit, listener, "Entrega plano aprovado", "AMQP")
+Rel(topologia, rabbit, "Declara fila e DLQ", "AMQP")
+Rel(listener, repositorio, "Grava")
+Rel(gateway, api, "Encaminha", "HTTP/JSON")
+Rel(api, repositorio, "Consulta")
+Rel(repositorio, db, "Lê e grava", "JDBC/JPA")
+
+SHOW_LEGEND()
+@enduml

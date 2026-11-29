@@ -1,0 +1,56 @@
+@startuml dominio_cadastro
+!pragma layout smetana
+skinparam classAttributeIconSize 0
+hide empty members
+
+title Modelo de Domínio - Cadastro da Malha Aérea
+
+class Aeroporto {
+    - codigo : String
+    - nome : String
+    - qtdVagas : Integer
+}
+
+note right of Aeroporto
+  Dono do cadastro de aeroportos e vagas.
+  Vagas numeradas de 1 a qtdVagas.
+end note
+
+class Aerovia {
+    - id : String
+    - distanciaKm : Integer
+    - codOrigem : String
+    - codDestino : String
+}
+
+note right of Aerovia
+  Orientada e imutável após o cadastro.
+  Origem e destino precisam existir
+  (FK no banco do cadastro).
+end note
+
+Aerovia "*" ..> "1" Aeroporto : origem (por código)
+Aerovia "*" ..> "1" Aeroporto : destino (por código)
+
+' ===== Exceções de domínio =====
+
+class ResourceNotFoundException <<exception>>
+class ConflictException <<exception>>
+
+Aeroporto ..> ResourceNotFoundException : código inexistente
+Aerovia ..> ResourceNotFoundException : id inexistente
+Aeroporto ..> ConflictException : código repetido
+Aerovia ..> ConflictException : id repetido
+
+note bottom of ResourceNotFoundException
+  Vira 404 na API; a gestão trata
+  como "não encontrado", e não como
+  cadastro indisponível.
+end note
+
+note bottom of ConflictException
+  Vira 409 na API: um cadastro repetido
+  não substitui o registro existente.
+end note
+
+@enduml
