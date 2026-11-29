@@ -21,6 +21,18 @@ spring:
     port: ${RABBITMQ_PORT:5672}
     username: ${RABBITMQ_USERNAME:guest}
     password: ${RABBITMQ_PASSWORD:guest}
+    listener:
+      simple:
+        # ack AUTO (padrão): confirma só quando o listener retorna, depois do commit
+        # esgotadas as retentativas, reject sem requeue → DLX → registro.planos-aprovados.dlq
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          # 1s, 2s, 4s, 8s: ~15s de banco fora antes de ir para a DLQ (reprocessamento na ADR 006)
+          max-retries: 4
+          initial-interval: 1s
+          multiplier: 2
+          max-interval: 10s
 
 eureka:
   client:
