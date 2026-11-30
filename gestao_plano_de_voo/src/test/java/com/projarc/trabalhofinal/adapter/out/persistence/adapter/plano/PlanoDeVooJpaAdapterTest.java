@@ -53,6 +53,7 @@ class PlanoDeVooJpaAdapterTest {
                 .build();
         var plano = PlanoDeVoo.builder()
                 .status(Status.EDICAO)
+                .criador("teste")
                 .dataHoraPartida(partida)
                 .aeronave(aeronavesOutPort.buscarPorPrefixo("PT-ABC"))
                 .piloto(Piloto.builder().id(1).build())

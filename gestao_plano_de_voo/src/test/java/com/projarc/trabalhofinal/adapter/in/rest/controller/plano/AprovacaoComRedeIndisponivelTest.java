@@ -68,7 +68,9 @@ class AprovacaoComRedeIndisponivelTest {
         when(redeAereaPort.buscarAerovia(anyString())).thenThrow(falha);
         when(redeAereaPort.buscarAeroporto(anyString())).thenThrow(falha);
 
-        mockMvc.perform(post("/api/planos/{id}/aprovacao", id))
+        mockMvc.perform(post("/api/planos/{id}/aprovacao", id)
+                        .header("X-Usuario", "teste")
+                        .header("X-Papel", "PILOTO"))
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
 
@@ -87,6 +89,7 @@ class AprovacaoComRedeIndisponivelTest {
                 .build();
         return PlanoDeVoo.builder()
                 .status(Status.EDICAO)
+                .criador("teste")
                 .dataHoraPartida(partida)
                 .aeronave(aeronavesOutPort.buscarPorPrefixo("PT-ABC"))
                 .piloto(Piloto.builder().id(1).build())
