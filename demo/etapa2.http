@@ -6,11 +6,11 @@
 @admin = Basic YWRtaW46YWRtaW4xMjM=
 
 ### Listar planos (usuario) → 200
-GET {{gateway}}/gestao/planos
+GET {{gateway}}/gestao/planos?situacao=APROVADO
 Authorization: {{usuario}}
 
 ### X-Usuario enviado pelo cliente é descartado: a gestão continua vendo "usuario"
-GET {{gateway}}/gestao/planos
+GET {{gateway}}/gestao/planos?situacao=EDICAO
 Authorization: {{usuario}}
 X-Usuario: admin
 X-Papel: ADMIN
@@ -47,8 +47,8 @@ Authorization: {{usuario}}
 GET {{gateway}}/malha/aeroportos
 Authorization: {{usuario}}
 
-### Aerovias com filtro → 200
-GET {{gateway}}/malha/aerovias?origem=POA
+### Aerovias → 200
+GET {{gateway}}/malha/aerovias
 Authorization: {{usuario}}
 
 ### OpenAPI de cada serviço, sem credencial (importar no Swagger Editor ou no Postman)
@@ -68,7 +68,7 @@ GET {{gateway}}/aprovacoes/v3/api-docs
 ###   → depois de ~10 s (registro no Eureka + busca do gateway a cada 5 s) volta a responder 200,
 ###     sem reiniciar o gateway
 ### Destino lento (mais de 5 s) → 504 application/problem+json
-GET {{gateway}}/gestao/planos
+GET {{gateway}}/gestao/planos?situacao=EDICAO
 Authorization: {{usuario}}
 
 ### ---------------------------------------------------------------------------
