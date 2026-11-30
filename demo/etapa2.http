@@ -56,7 +56,11 @@ GET {{gateway}}/aprovacoes/registros
 Authorization: {{usuario}}
 
 ### Detalhes de um plano -> 200
-GET {{gateway}}/aprovacoes/registros/planos/102
+GET {{gateway}}/aprovacoes/registros/planos/108
+Authorization: {{usuario}}
+
+### Aprovar plano
+POST {{gateway}}/gestao/planos/109/aprovacao
 Authorization: {{usuario}}
 
 ### ---------------------------------------------------------------------------

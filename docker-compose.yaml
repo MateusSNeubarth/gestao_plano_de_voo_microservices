@@ -7,6 +7,8 @@ services:
       # superusuário só do container; cada serviço usa o próprio usuário (postgres/init)
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
     volumes:
       # rodam só com volume vazio: após mudar, `docker compose down -v`
       - ./postgres/init:/docker-entrypoint-initdb.d:ro
