@@ -12,6 +12,9 @@ System(sistema, "Sistema de Plano de Voo", "Cria, valida, aprova, abandona e can
 Rel(usuario, sistema, "Cria, edita, valida, aprova, abandona, cancela e consulta planos; consulta disponibilidade", "API REST / JSON")
 Rel(admin, sistema, "Cadastra e consulta aeroportos, aerovias, pilotos e aeronaves", "API REST / JSON")
 
+System_Ext(futuras, "Outras aplicações (futuras)", "Ex.: controle de tráfego, painel do aeroporto. Consomem o cadastro da rede aérea sem passar pela gestão de planos")
+Rel(futuras, sistema, "Consultam aeroportos e aerovias", "API REST / JSON, via gateway")
+
 SHOW_LEGEND()
 
 @enduml
